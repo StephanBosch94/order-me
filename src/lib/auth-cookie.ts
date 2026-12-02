@@ -2,18 +2,20 @@ export const AUTH_SCOPE_COOKIE = "vendro_auth_scope";
 export const AUTH_SCOPE_VALUE = "host";
 export const SUPABASE_AUTH_COOKIE = "vendro_auth";
 
-export function sharedAuthCookieOptions() {
+export function sharedAuthCookieOptions(hostname?: string) {
   const configured = process.env.NEXT_PUBLIC_STORE_DOMAIN?.trim().replace(/^\./, "").toLowerCase();
   let root = configured || "";
   if (!root) {
     try {
-      const hostname = new URL(process.env.NEXT_PUBLIC_APP_URL || "").hostname.toLowerCase();
-      root = hostname === "vendro.rs" || hostname === "www.vendro.rs" ? "vendro.rs" : "";
+      const appHost = new URL(process.env.NEXT_PUBLIC_APP_URL || "").hostname.toLowerCase();
+      root = appHost === "vendro.rs" || appHost === "www.vendro.rs" ? "vendro.rs" : "";
     } catch {
       root = "";
     }
   }
-  const domain = root && root !== "localhost" && !root.endsWith(".localhost") ? `.${root}` : undefined;
+  // Localhost rejects a parent Domain=.vendro.rs cookie, so the session vanishes on the next click.
+  const share = !hostname || vendroHost(hostname);
+  const domain = share && root && root !== "localhost" && !root.endsWith(".localhost") ? `.${root}` : undefined;
   return {
     name: SUPABASE_AUTH_COOKIE,
     path: "/",

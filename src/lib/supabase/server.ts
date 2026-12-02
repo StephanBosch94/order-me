@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { sharedAuthCookieOptions } from "@/lib/auth-cookie";
 
@@ -13,8 +13,10 @@ export async function createSupabaseServer() {
   }
 
   const cookieStore = await cookies();
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "";
   return createServerClient(url, anon, {
-    cookieOptions: sharedAuthCookieOptions(),
+    cookieOptions: sharedAuthCookieOptions(host),
     cookies: {
       getAll() {
         return cookieStore.getAll();

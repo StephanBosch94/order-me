@@ -30,6 +30,19 @@ test("only supabase auth cookies are cleared", () => {
   }
 });
 
+test("localhost keeps a host-only auth cookie", () => {
+  const before = process.env.NEXT_PUBLIC_STORE_DOMAIN;
+  process.env.NEXT_PUBLIC_STORE_DOMAIN = "vendro.rs";
+  try {
+    assert.equal(sharedAuthCookieOptions("localhost").domain, undefined);
+    assert.equal(sharedAuthCookieOptions("127.0.0.1").domain, undefined);
+    assert.equal(sharedAuthCookieOptions("bosch-veleprodaja.vendro.rs").domain, ".vendro.rs");
+  } finally {
+    if (before === undefined) delete process.env.NEXT_PUBLIC_STORE_DOMAIN;
+    else process.env.NEXT_PUBLIC_STORE_DOMAIN = before;
+  }
+});
+
 test("production auth cookies are shared by vendro shop hosts", () => {
   const before = process.env.NEXT_PUBLIC_APP_URL;
   process.env.NEXT_PUBLIC_APP_URL = "https://vendro.rs";

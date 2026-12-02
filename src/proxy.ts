@@ -58,7 +58,7 @@ async function supabaseUser(request: NextRequest, pending: PendingCookie[], head
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
   if (!url || !anon || !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) return null;
   const supabase = createServerClient(url, anon, {
-    cookieOptions: sharedAuthCookieOptions(),
+    cookieOptions: sharedAuthCookieOptions(requestHostname(request)),
     cookies: {
       getAll() {
         return request.cookies.getAll();

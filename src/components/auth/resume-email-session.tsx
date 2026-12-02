@@ -22,7 +22,7 @@ export function ResumeEmailSession() {
     if (!url || !anon) return;
 
     queueMicrotask(() => setOpening(true));
-    const supabase = createBrowserClient(url, anon, { cookieOptions: sharedAuthCookieOptions() });
+    const supabase = createBrowserClient(url, anon, { cookieOptions: sharedAuthCookieOptions(window.location.hostname) });
     void supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }).then(async (result) => {
       if (result.error) {
         setOpening(false);
