@@ -115,6 +115,11 @@ export function SettingsForm({
         </div>
       </div>
       <div className={tab === "izgled" ? "grid gap-4 sm:grid-cols-2" : "hidden"} role="tabpanel">
+        <BrandColorSetting
+          key={organization.brandColor ?? "none"}
+          initial={organization.brandColor}
+          error={state.fieldErrors?.brandColor}
+        />
         <LogoField organization={organization} />
         <CoverField organization={organization} />
         <div className="sm:col-span-2">
@@ -129,11 +134,6 @@ export function SettingsForm({
           <p className="mt-1 text-xs text-muted-foreground">Stoji preko naslovne slike u prodavnici.</p>
           <FieldError message={state.fieldErrors?.description} />
         </div>
-        <BrandColorSetting
-          key={organization.brandColor ?? "none"}
-          initial={organization.brandColor}
-          error={state.fieldErrors?.brandColor}
-        />
       </div>
       <Button type="submit" disabled={pending || unchanged}>
         {pending ? "Čuvanje…" : "Sačuvaj izmene"}

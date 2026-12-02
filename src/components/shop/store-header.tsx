@@ -35,7 +35,6 @@ export function StoreHeader({
   ) : (
     <span className="min-w-0 truncate text-xl font-semibold tracking-tight">{name}</span>
   );
-
   return (
     <header
       className="sticky top-0 z-30 shrink-0 border-b border-border bg-card"
