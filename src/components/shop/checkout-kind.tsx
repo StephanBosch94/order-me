@@ -1,5 +1,6 @@
 import { FieldError } from "@/components/ui/fields";
 import type { Audience } from "@/lib/data/types";
+import { showIpsPayment } from "@/lib/features";
 
 export type BuyerKind = "fizicka" | "pravna";
 
@@ -67,6 +68,7 @@ export function PaymentMethodChoice({
   onChange?: (value: "pouzecem" | "ips") => void;
   allowIps?: boolean;
 }) {
+  const ips = showIpsPayment && allowIps;
   return (
     <fieldset>
       <legend className="text-sm font-medium">Način plaćanja</legend>
@@ -83,7 +85,7 @@ export function PaymentMethodChoice({
           />
           Plaćanje pouzećem
         </label>
-        {allowIps ? (
+        {ips ? (
           <label className="flex items-center gap-2 text-sm">
             <input
               type="radio"

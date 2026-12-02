@@ -7,6 +7,7 @@ import { getAppUrl } from "@/lib/config";
 import { isCompanyOrder } from "@/lib/company-order";
 import { nextCustomerCode, normalizeCustomerCode, partyForPib, paymentTermFor, sefRegisteredFor } from "@/lib/customers";
 import { salesFollowUps } from "@/lib/follow-ups";
+import { showIpsPayment, showStockTracking } from "@/lib/features";
 import { offeredIpsAccount, parseIpsAccount } from "@/lib/ips";
 import { compareMemberRoles, memberRole } from "@/lib/members";
 import { RESERVED_SLUGS, STORE_CLOSED_MESSAGE, STORE_MANUAL_MESSAGE, channelForAudience } from "@/lib/constants";
@@ -160,8 +161,8 @@ function toPublic(organization: Organization): PublicSupplier {
     description: organization.description,
     channel: organization.channel,
     audience: organization.audience,
-    trackStock: organization.trackStock,
-    ipsAccount: offeredIpsAccount(organization.ipsEnabled, organization.ipsAccount),
+    trackStock: showStockTracking && organization.trackStock,
+    ipsAccount: showIpsPayment ? offeredIpsAccount(organization.ipsEnabled, organization.ipsAccount) : "",
   };
 }
 

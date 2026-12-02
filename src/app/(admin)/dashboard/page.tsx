@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { FollowUpBoard } from "@/components/admin/follow-up-board";
-import { ConfirmOrderButton, CopyLink, OrderRowMenu } from "@/components/admin/order-actions";
+import { ConfirmOrderButton, OrderRowMenu } from "@/components/admin/order-actions";
 import { EmptyState, Metric, PageHeader } from "@/components/admin/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { requireSession } from "@/lib/auth";
 import { getCommerce } from "@/lib/data";
-import { storePath } from "@/lib/constants";
-import { setupReady, storeSetup } from "@/lib/setup";
 import { formatDateTime, formatLongDate, formatRsd } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Pregled" };
@@ -17,8 +15,6 @@ export const metadata: Metadata = { title: "Pregled" };
 export default async function DashboardPage() {
   const session = await requireSession();
   const data = await getCommerce().getDashboard(session.organization.id);
-  const ready = setupReady(storeSetup(session.organization, data.activeProducts));
-  const publicPath = storePath(session.organization.slug);
 
   return (
     <div>
@@ -36,19 +32,6 @@ export default async function DashboardPage() {
           </>
         }
       />
-
-      {ready && !data.hasOrders && session.organization.publicStore !== false ? (
-        <div className="mb-6 rounded-lg border border-border bg-card px-4 py-4">
-          <h2 className="text-sm font-semibold">Podelite stranicu kupcima</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pošaljite link kupcima. Porudžbine stižu ovde.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <code className="rounded-md bg-zinc-50 px-2 py-1 text-sm">{publicPath}</code>
-            <CopyLink path={publicPath} />
-          </div>
-        </div>
-      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Nove porudžbine" value={String(data.newOrders)} hint="Poslednjih 7 dana" />

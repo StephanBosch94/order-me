@@ -42,7 +42,6 @@ export function OrdersBrowser({
   basePath,
   title,
   description,
-  publicPath,
   emptyTitle,
   emptyBody,
   emptyHref,
@@ -54,7 +53,6 @@ export function OrdersBrowser({
   basePath: string;
   title: string;
   description: string;
-  publicPath: string;
   emptyTitle: string;
   emptyBody: string;
   emptyHref?: string;
@@ -74,9 +72,11 @@ export function OrdersBrowser({
           title={emptyTitle}
           body={emptyBody}
           action={
-            <Link href={emptyHref ?? publicPath} target={emptyHref ? undefined : "_blank"}>
-              <Button variant="secondary">{emptyLabel ?? "Pogledaj stranicu za poručivanje"}</Button>
-            </Link>
+            emptyHref ? (
+              <Link href={emptyHref}>
+                <Button variant="secondary">{emptyLabel ?? "Pogledaj stranicu za poručivanje"}</Button>
+              </Link>
+            ) : undefined
           }
         />
       ) : (

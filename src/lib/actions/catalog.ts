@@ -7,6 +7,7 @@ import { storePath } from "@/lib/constants";
 import { isShopManager } from "@/lib/members";
 import { getCommerce } from "@/lib/data";
 import { DataError } from "@/lib/errors";
+import { showIpsPayment, showStockTracking } from "@/lib/features";
 import { parseProductCsv } from "@/lib/csv";
 import { MAX_PRODUCT_IMAGES } from "@/lib/data/images";
 import { storeImage } from "@/lib/media";
@@ -79,7 +80,7 @@ export async function saveProductAction(formData: FormData): Promise<FormState &
   const session = await requireSession();
   const productId = text(formData, "id");
   const existing = productId ? await getCommerce().getProduct(session.organization.id, productId) : null;
-  const trackStock = session.organization.trackStock === true;
+  const trackStock = showStockTracking && session.organization.trackStock === true;
   const parsed = productFormSchema.safeParse({
     name: text(formData, "name"),
     sku: text(formData, "sku"),
@@ -107,7 +108,8 @@ export async function saveProductAction(formData: FormData): Promise<FormState &
     if ("error" in images) return { error: images.error };
     const { imageUrl, imageUrls } = images;
     const input = toProductInput(parsed.data, imageUrl);
-    if (!trackStock) input.stockQuantity = existing?.stockQuantity ?? 0;
+    input.salePricePara = existing?.salePricePara ?? null;
+    input.stockQuantity = existing?.stockQuantity ?? 0;
     if (imageUrls !== undefined) input.imageUrls = imageUrls;
     const product = productId
       ? await getCommerce().updateProduct(session.organization.id, productId, input)
@@ -185,7 +187,7 @@ export async function updateSettingsAction(_prev: FormState, formData: FormData)
     description: text(formData, "description"),
     trade: text(formData, "trade"),
     audience: text(formData, "audience"),
-    ipsAccount: text(formData, "ipsAccount"),
+    ipsAccount: showIpsPayment ? text(formData, "ipsAccount") : session.organization.ipsAccount,
   });
   if (!parsed.success) {
     return {
@@ -193,7 +195,7 @@ export async function updateSettingsAction(_prev: FormState, formData: FormData)
       fieldErrors: fieldErrors(parsed.error),
     };
   }
-  const ipsEnabled = formData.get("ipsEnabled") === "on";
+  const ipsEnabled = showIpsPayment ? formData.get("ipsEnabled") === "on" : session.organization.ipsEnabled === true;
   if (ipsEnabled && !parsed.data.ipsAccount) {
     return {
       error: "IPS plaćanje je uključeno, a račun nije unet.",
@@ -227,8 +229,8 @@ export async function updateSettingsAction(_prev: FormState, formData: FormData)
       logoUrl,
       brandColor,
       coverUrl,
-      trackStock: formData.get("trackStock") === "on",
-      publicStore: formData.get("publicStore") === "on",
+      trackStock: showStockTracking ? formData.get("trackStock") === "on" : session.organization.trackStock === true,
+      publicStore: session.organization.publicStore !== false,
       efakturaApiKey: submittedKey || stored?.efakturaApiKey || "",
       efakturaEnabled: false,
       efakturaEnvironment: "demo",

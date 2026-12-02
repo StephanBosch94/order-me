@@ -11,6 +11,7 @@ import { mailRecipient } from "@/lib/demo-shops";
 import { supplierTheme } from "@/lib/color";
 import { confirmationShopMatches, paymentLabel, storePath, unitLabel } from "@/lib/constants";
 import { getCommerce } from "@/lib/data";
+import { showIpsPayment } from "@/lib/features";
 import { formatDateTime, formatQuantity, formatRsd } from "@/lib/format";
 
 export async function OrderConfirmation({ token, slug }: { token: string; slug?: string }) {
@@ -104,7 +105,7 @@ export async function OrderConfirmation({ token, slug }: { token: string; slug?:
           </p>
         ) : null}
       </section>
-      {order.paymentMethod === "ips" ? (
+      {showIpsPayment && order.paymentMethod === "ips" ? (
         <IpsPayment
           account={supplier.ipsAccount}
           recipient={supplier.name}
@@ -113,7 +114,7 @@ export async function OrderConfirmation({ token, slug }: { token: string; slug?:
         />
       ) : null}
       <p className="mt-4 text-sm text-muted-foreground">
-        {order.paymentMethod === "ips"
+        {showIpsPayment && order.paymentMethod === "ips"
           ? "Uplatu pošaljite IPS-om iz aplikacije banke. "
           : null}
         Ovo je potvrda porudžbine. Nije fiskalni račun ni faktura.

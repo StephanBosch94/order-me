@@ -43,17 +43,19 @@ const moveButtonClass =
 export function ProductForm({
   product,
   categories,
-  trackStock = false,
 }: {
   product?: Product;
   categories: Category[];
-  trackStock?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [slots, setSlots] = useState<GallerySlot[]>(() => initialSlots(product));
+  const [categoryId, setCategoryId] = useState(product?.categoryId ?? "");
+  const [addedCategories, setAddedCategories] = useState<Category[]>([]);
+  const [draftCategory, setDraftCategory] = useState("");
+  const [categoryError, setCategoryError] = useState("");
   const { ref: formRef, onInput: trackInput, onChange: trackChange, unchanged } = useUnchangedForm();
   const slotsRef = useRef(slots);
 
@@ -115,20 +117,58 @@ export function ProductForm({
     setSlots((current) => current.filter((item) => item.id !== id));
   }
 
+  function addCategory() {
+    const name = draftCategory.trim();
+    if (name.length < 2) {
+      setCategoryError("Unesite naziv kategorije.");
+      return;
+    }
+    if (name.length > 80) {
+      setCategoryError("Naziv može imati najviše 80 karaktera.");
+      return;
+    }
+    const known = [...categories, ...addedCategories].find(
+      (category) => category.name.localeCompare(name, "sr", { sensitivity: "accent" }) === 0,
+    );
+    if (known) {
+      setCategoryId(known.id);
+      setDraftCategory("");
+      setCategoryError("");
+      return;
+    }
+    const created: Category = {
+      id: `new:${crypto.randomUUID()}`,
+      organizationId: product?.organizationId ?? "",
+      name,
+      sortOrder: categories.length + addedCategories.length + 1,
+      createdAt: "",
+    };
+    setAddedCategories((current) => [...current, created]);
+    setCategoryId(created.id);
+    setDraftCategory("");
+    setCategoryError("");
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    const picked = [...categories, ...addedCategories].find((category) => category.id === categoryId);
+    const typedCategory = draftCategory.trim();
+    const newCategory = picked?.id.startsWith("new:") ? picked.name : typedCategory;
+    const savedCategoryId = newCategory ? "" : categoryId;
+    formData.set("categoryId", savedCategoryId);
+    formData.set("newCategory", newCategory);
     const values = {
       name: String(formData.get("name") ?? ""),
       sku: String(formData.get("sku") ?? ""),
       description: String(formData.get("description") ?? ""),
-      categoryId: String(formData.get("categoryId") ?? ""),
-      newCategory: String(formData.get("newCategory") ?? ""),
+      categoryId: savedCategoryId,
+      newCategory,
       unit: String(formData.get("unit") ?? ""),
       price: String(formData.get("price") ?? ""),
-      salePrice: String(formData.get("salePrice") ?? ""),
+      salePrice: "",
       minQuantity: String(formData.get("minQuantity") ?? ""),
-      stockQuantity: trackStock ? String(formData.get("stockQuantity") ?? "") : "0",
+      stockQuantity: "0",
       active: formData.get("active") === "on",
     };
     const parsed = productFormSchema.safeParse(values);
@@ -193,54 +233,52 @@ export function ProductForm({
           <FieldError message={errors.price} />
         </div>
         <div>
-          <Label htmlFor="salePrice">Akcijska cena (RSD)</Label>
-          <Input
-            id="salePrice"
-            name="salePrice"
-            defaultValue={product?.salePricePara ? formatPriceInput(product.salePricePara) : ""}
-            className="mt-1.5"
-            inputMode="decimal"
-            placeholder="Opciono"
-          />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Ako je niža od redovne, kupac vidi crvenu oznaku Akcija i plaća ovu cenu.
-          </p>
-          <FieldError message={errors.salePrice} />
-        </div>
-        <div>
           <Label htmlFor="minQuantity">Minimalna količina</Label>
           <Input id="minQuantity" name="minQuantity" defaultValue={product ? String(product.minQuantity).replace(".", ",") : "1"} className="mt-1.5" inputMode="decimal" required />
           <FieldError message={errors.minQuantity} />
         </div>
-        {trackStock ? (
-          <div>
-            <Label htmlFor="stockQuantity">Stanje u magacinu</Label>
-            <Input
-              id="stockQuantity"
-              name="stockQuantity"
-              defaultValue={product ? String(product.stockQuantity).replace(".", ",") : "0"}
-              className="mt-1.5"
-              inputMode="decimal"
-              required
-            />
-            <p className="mt-1 text-xs text-muted-foreground">Ista jedinica kao na proizvodu. 0 znači da je magacin prazan.</p>
-            <FieldError message={errors.stockQuantity} />
-          </div>
-        ) : null}
-        <div>
+        <div className="sm:col-span-2">
           <Label htmlFor="categoryId">Kategorija</Label>
-          <Select id="categoryId" name="categoryId" defaultValue={product?.categoryId ?? ""} className="mt-1.5">
+          <Select
+            id="categoryId"
+            name="categoryId"
+            value={categoryId}
+            onChange={(event) => setCategoryId(event.target.value)}
+            className="mt-1.5"
+          >
             <option value="">Bez kategorije</option>
-            {categories.map((category) => (
+            {[...categories, ...addedCategories].map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
               </option>
             ))}
           </Select>
-        </div>
-        <div>
-          <Label htmlFor="newCategory">Nova kategorija</Label>
-          <Input id="newCategory" name="newCategory" className="mt-1.5" placeholder="Opciono, umesto izbora iznad" />
+          <div className="mt-3 flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <Label htmlFor="newCategory">Nova kategorija</Label>
+              <Input
+                id="newCategory"
+                name="newCategory"
+                value={draftCategory}
+                onChange={(event) => {
+                  setDraftCategory(event.target.value);
+                  if (categoryError) setCategoryError("");
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+                  event.preventDefault();
+                  addCategory();
+                }}
+                className="mt-1.5"
+                placeholder="Naziv nove kategorije"
+                maxLength={80}
+              />
+            </div>
+            <Button type="button" variant="secondary" onClick={addCategory}>
+              Dodaj
+            </Button>
+          </div>
+          <FieldError message={categoryError || errors.newCategory} />
         </div>
         <div className="sm:col-span-2">
           <Label htmlFor="description">Opis</Label>
@@ -321,7 +359,7 @@ export function ProductForm({
         </label>
       </div>
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending || unchanged}>
+        <Button type="submit" disabled={pending || (unchanged && addedCategories.length === 0)}>
           {pending ? "Čuvanje…" : "Sačuvaj izmene"}
         </Button>
         <Button type="button" variant="secondary" onClick={() => router.push("/products")}>

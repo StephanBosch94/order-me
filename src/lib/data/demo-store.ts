@@ -6,6 +6,7 @@ import type { CsvCustomerRow, CsvProductRow } from "@/lib/csv";
 import { isCompanyOrder } from "@/lib/company-order";
 import { nextCustomerCode, normalizeCustomerCode, partyForPib, paymentTermFor, sefRegisteredFor } from "@/lib/customers";
 import { salesFollowUps } from "@/lib/follow-ups";
+import { showIpsPayment, showStockTracking } from "@/lib/features";
 import { offeredIpsAccount, parseIpsAccount } from "@/lib/ips";
 import { compareMemberRoles } from "@/lib/members";
 import type { SessionCarry } from "@/lib/session-token";
@@ -97,8 +98,8 @@ function toPublicSupplier(organization: Organization): PublicSupplier {
     description: organization.description,
     channel: organization.channel,
     audience: organization.audience,
-    trackStock: organization.trackStock,
-    ipsAccount: offeredIpsAccount(organization.ipsEnabled, organization.ipsAccount),
+    trackStock: showStockTracking && organization.trackStock,
+    ipsAccount: showIpsPayment ? offeredIpsAccount(organization.ipsEnabled, organization.ipsAccount) : "",
   };
 }
 

@@ -33,9 +33,8 @@ export default async function OrdersPage({
           <Button>Nova porudžbina</Button>
         </Link>
       }
-      publicPath={`/s/${session.organization.slug}`}
       emptyTitle="Nema porudžbina za izabrane filtere"
-      emptyBody="Promenite pretragu ili sačekajte da kupac pošalje porudžbinu sa vaše javne stranice."
+      emptyBody="Promenite pretragu ili dodajte porudžbinu ručno."
     />
   );
 }

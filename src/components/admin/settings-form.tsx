@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 
 import { updateSettingsAction, type FormState } from "@/lib/actions/catalog";
 import { showMarketplace } from "@/lib/marketing";
-import type { Audience, Organization } from "@/lib/data/types";
+import type { Organization } from "@/lib/data/types";
 import { slugify } from "@/lib/text";
 import { SupplierLogo } from "@/components/brand/supplier-logo";
 import { AudienceChoice } from "@/components/supplier/audience-choice";
@@ -19,8 +19,6 @@ import {
   IMAGE_TYPE_ERROR,
 } from "@/components/ui/file-dropzone";
 import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/fields";
-import { sellsToBusinesses } from "@/lib/constants";
-import { formatIpsAccount, parseIpsAccount } from "@/lib/ips";
 import { TRADES } from "@/lib/trades";
 
 const initial: FormState = {};
@@ -35,19 +33,6 @@ export function SettingsForm({
 }) {
   const [state, action, pending] = useActionState(updateSettingsAction, initial);
   const [tab, setTab] = useState<SettingsTab>(initialTab);
-  const [audience, setAudience] = useState<Audience>(organization.audience);
-  const companies = sellsToBusinesses(audience);
-  const [ipsOn, setIpsOn] = useState(organization.ipsEnabled === true);
-  const [ipsAccount, setIpsAccount] = useState(formatIpsAccount(organization.ipsAccount));
-  const ipsMissing = ipsOn && ipsAccount.trim() === "";
-  const ipsWrong = ipsOn && ipsAccount.trim() !== "" && parseIpsAccount(ipsAccount) === null;
-  const ipsAlert =
-    state.fieldErrors?.ipsAccount ??
-    (ipsWrong
-      ? "Ovaj navod nije tačan IPS račun. Potrebno je 18 cifara i tačan kontrolni broj."
-      : ipsMissing
-        ? "IPS plaćanje je uključeno, a račun nije unet. Kupac tu opciju ne dobija dok račun nije ispravan."
-        : undefined);
   const {
     ref: formRef,
     onInput: trackInput,
@@ -65,11 +50,7 @@ export function SettingsForm({
     if (!errors) return;
     const keys = Object.keys(errors);
     queueMicrotask(() => {
-      if (keys.includes("ipsAccount")) {
-        setTab("prodaja");
-        setIpsOn(true);
-      }
-      else if (keys.some((key) => key === "description" || key === "brandColor")) setTab("izgled");
+      if (keys.some((key) => key === "description" || key === "brandColor")) setTab("izgled");
       else if (keys.length > 0) setTab("podaci");
     });
   }, [state.fieldErrors]);
@@ -130,100 +111,8 @@ export function SettingsForm({
       </div>
       <div className={tab === "prodaja" ? "grid gap-4" : "hidden"} role="tabpanel">
         <div className="rounded-lg border border-border bg-card p-4">
-          <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              name="publicStore"
-              defaultChecked={organization.publicStore !== false}
-              className="mt-0.5 size-4 accent-zinc-950"
-            />
-            <span>
-              <span className="text-sm font-medium">Prodavnica</span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                Kupci sami poručuju na javnoj stranici. Isključite je ako porudžbine, kupce i ostalo unosite samo vi.
-              </span>
-            </span>
-          </label>
+          <AudienceChoice defaultValue={organization.audience} error={state.fieldErrors?.audience} />
         </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <AudienceChoice
-            defaultValue={organization.audience}
-            error={state.fieldErrors?.audience}
-            onValueChange={(value) => {
-              setAudience(value);
-            }}
-          />
-        </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              name="trackStock"
-              defaultChecked={organization.trackStock === true}
-              className="mt-0.5 size-4 accent-zinc-950"
-            />
-            <span>
-              <span className="text-sm font-medium">Praćenje stanja u magacinu</span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                Kad je uključeno, svaki proizvod prikazuje stanje u magacinu, a nova porudžbina tu količinu smanjuje.
-                Otkazivanje je vraća.
-              </span>
-            </span>
-          </label>
-        </div>
-        <div className="rounded-lg border border-border bg-card p-4">
-          <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              name="ipsEnabled"
-              checked={ipsOn}
-              onChange={(event) => setIpsOn(event.target.checked)}
-              className="mt-0.5 size-4 accent-zinc-950"
-            />
-            <span>
-              <span className="text-sm font-medium">IPS plaćanje</span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                Kad je uključeno, kupac može da plati IPS-om. Na potvrdi dobija QR kod, a isti kod stoji i na fakturi.
-                Isključeno plaćanje krije tu opciju. Sačuvani račun ostaje.
-              </span>
-            </span>
-          </label>
-          <div className={ipsOn ? "mt-4" : "hidden"}>
-            <Label htmlFor="ipsAccount">Tekući račun</Label>
-            <Input
-              id="ipsAccount"
-              name="ipsAccount"
-              value={ipsAccount}
-              onChange={(event) => setIpsAccount(event.target.value)}
-              placeholder="000-0000000000000-00"
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={ipsAlert ? true : undefined}
-              className={ipsAlert ? "mt-1.5 border-navy font-mono" : "mt-1.5 font-mono"}
-            />
-            {ipsAlert ? (
-              <p role="alert" className="mt-3 rounded-[10px] border border-navy bg-mint-soft px-4 py-3 text-base leading-6 font-bold text-navy">
-                {ipsAlert}
-              </p>
-            ) : null}
-            <div className="mt-3 space-y-2 text-base leading-6 text-navy">
-              <p>Ovde ide tekući račun firme. Kupac ga ne unosi. QR kod se pravi posebno za svaku porudžbinu, sa njenim iznosom i brojem.</p>
-              <ol className="list-decimal space-y-1 pl-5">
-                <li>Otvorite elektronsko bankarstvo firme.</li>
-                <li>Uzmite tekući račun od 18 cifara, u obliku 000-0000000000000-00. Poslednje dve cifre su kontrolni broj. Broj koji samo liči na taj oblik nije tačan.</li>
-                <li>Niz koji počinje sa K:PR možete nalepiti. Iz njega se uzima samo račun.</li>
-              </ol>
-            </div>
-          </div>
-        </div>
-        {companies ? (
-          <div className="rounded-lg border border-border bg-card p-4">
-            <p className="text-sm font-medium">E-Faktura</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Produkcijsko slanje nije uključeno dok SEF integracija ne prođe sertifikaciju i kontrolisani test.
-            </p>
-          </div>
-        ) : null}
       </div>
       <div className={tab === "izgled" ? "grid gap-4 sm:grid-cols-2" : "hidden"} role="tabpanel">
         <LogoField organization={organization} />

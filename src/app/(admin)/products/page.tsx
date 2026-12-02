@@ -9,8 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { requireSession } from "@/lib/auth";
 import { unitLabel } from "@/lib/constants";
 import { getCommerce } from "@/lib/data";
-import { salePricePara } from "@/lib/data/pricing";
-import { formatQuantity, formatRsd } from "@/lib/format";
+import { formatRsd } from "@/lib/format";
 import { fold } from "@/lib/text";
 
 export const metadata: Metadata = { title: "Proizvodi" };
@@ -29,7 +28,6 @@ export default async function ProductsPage({
     getCommerce().listProducts(session.organization.id),
     getCommerce().listCategories(session.organization.id),
   ]);
-  const trackStock = session.organization.trackStock === true;
   const needle = fold(q);
   const filtered = products.filter((product) => {
     if (category && product.categoryId !== category) return false;
@@ -71,7 +69,6 @@ export default async function ProductsPage({
         <>
         <ul className="space-y-3 sm:hidden">
           {filtered.map((product) => {
-            const sale = salePricePara(product);
             return (
               <li key={product.id} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex items-center gap-3">
@@ -84,21 +81,8 @@ export default async function ProductsPage({
                   </div>
                 </div>
                 <p className="mt-3 text-sm">
-                  {sale ? (
-                    <>
-                      <span className="font-medium tabular-nums">{formatRsd(sale)}</span>
-                      <span className="ml-2 text-muted-foreground line-through tabular-nums">{formatRsd(product.pricePara)}</span>
-                    </>
-                  ) : (
-                    <span className="font-medium tabular-nums">{formatRsd(product.pricePara)}</span>
-                  )}
+                  <span className="font-medium tabular-nums">{formatRsd(product.pricePara)}</span>
                   <span className="text-muted-foreground"> · {unitLabel(product.unit)}</span>
-                  {trackStock ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {formatQuantity(product.stockQuantity)} {unitLabel(product.unit).toLowerCase()}
-                    </span>
-                  ) : null}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">{product.active ? "Aktivan" : "Neaktivan"}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -117,7 +101,6 @@ export default async function ProductsPage({
               <tr>
                 <th className="px-4 py-3 font-medium">Proizvod</th>
                 <th className="hidden px-4 py-3 font-medium sm:table-cell">Jedinica</th>
-                {trackStock ? <th className="px-4 py-3 font-medium">Magacin</th> : null}
                 <th className="px-4 py-3 text-right font-medium">Cena</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3" />
@@ -125,7 +108,6 @@ export default async function ProductsPage({
             </thead>
             <tbody>
               {filtered.map((product) => {
-                const sale = salePricePara(product);
                 return (
                 <tr key={product.id} className="border-b border-border last:border-0">
                   <td className="px-4 py-3">
@@ -140,21 +122,7 @@ export default async function ProductsPage({
                     </div>
                   </td>
                   <td className="hidden px-4 py-3 sm:table-cell">{unitLabel(product.unit)}</td>
-                  {trackStock ? (
-                    <td className="px-4 py-3 whitespace-nowrap tabular-nums">
-                      {formatQuantity(product.stockQuantity)} {unitLabel(product.unit).toLowerCase()}
-                    </td>
-                  ) : null}
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {sale ? (
-                      <div>
-                        <div>{formatRsd(sale)}</div>
-                        <div className="text-xs text-muted-foreground line-through">{formatRsd(product.pricePara)}</div>
-                      </div>
-                    ) : (
-                      formatRsd(product.pricePara)
-                    )}
-                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">{formatRsd(product.pricePara)}</td>
                   <td className="px-4 py-3">{product.active ? "Aktivan" : "Neaktivan"}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-2">

@@ -45,7 +45,7 @@ export default async function CustomersPage({
       {customers.length === 0 ? (
         <EmptyState
           title={q ? "Nema kupaca za ovu pretragu" : "Još nema kupaca"}
-          body="Dodajte kupca ručno, ubacite CSV ili sačekajte prvu porudžbinu sa javne stranice."
+          body="Dodajte kupca ručno ili ubacite CSV."
           action={
             q ? undefined : (
               <Link href="/customers/new">
